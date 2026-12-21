@@ -103,7 +103,22 @@ jobs:
     steps:
       - name: ZAP Baseline Scan
         uses: zaproxy/action-baseline@v0.12.0
+        continue-on-error: true
         with:
           target: "https://example.com"
           artifact_name: zap-scan
           allow_issue_writing: false
+      - name: Verify the ZAP scan report
+        if: always()
+        run: |
+          node -e 'const r = JSON.parse(require("fs").readFileSync("report_json.json", "utf8")); if (!Array.isArray(r.site) || r.site.length === 0) process.exit(1);'
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-scan-reports
+          path: |
+            report_json.json
+            report_md.md
+            report_html.html
+          if-no-files-found: error

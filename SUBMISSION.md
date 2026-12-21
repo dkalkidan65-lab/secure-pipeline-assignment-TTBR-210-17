@@ -112,13 +112,30 @@ jobs:
     steps:
       - name: ZAP Baseline Scan
         uses: zaproxy/action-baseline@v0.12.0
+        continue-on-error: true
         with:
           target: "https://example.com"
           artifact_name: zap-scan
           allow_issue_writing: false
+      - name: Verify the ZAP scan report
+        if: always()
+        run: |
+          node -e 'const r = JSON.parse(require("fs").readFileSync("report_json.json", "utf8")); if (!Array.isArray(r.site) || r.site.length === 0) process.exit(1);'
+      - name: Upload ZAP reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-scan-reports
+          path: |
+            report_json.json
+            report_md.md
+            report_html.html
+          if-no-files-found: error
 ```
 
 The published Trivy release tag is `v0.36.0` (including the leading `v`). A run using the literal unprefixed `0.36.0` failed during action resolution before Trivy could start; the workflow uses the resolvable tag above.
+
+The required ZAP `v0.12.0` action completed its scan against `https://example.com` (0 FAIL findings and 10 WARN findings), but its bundled legacy artifact client received HTTP 400 when creating an artifact. The DAST step is therefore allowed to continue only if the generated JSON report parses and contains a scanned site; that report and the Markdown/HTML reports are then uploaded with the supported `actions/upload-artifact@v4`. The original action failure remains visible in the job log rather than being represented as a clean ZAP action step.
 
 ## Complete `security-policy.yaml`
 
@@ -158,10 +175,25 @@ dast-scan:
   steps:
     - name: ZAP Baseline Scan
       uses: zaproxy/action-baseline@v0.12.0
+      continue-on-error: true
       with:
         target: "https://example.com"
         artifact_name: zap-scan
         allow_issue_writing: false
+    - name: Verify the ZAP scan report
+      if: always()
+      run: |
+        node -e 'const r = JSON.parse(require("fs").readFileSync("report_json.json", "utf8")); if (!Array.isArray(r.site) || r.site.length === 0) process.exit(1);'
+    - name: Upload ZAP reports
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: zap-scan-reports
+        path: |
+          report_json.json
+          report_md.md
+          report_html.html
+        if-no-files-found: error
 ```
 
 ## Reflection
@@ -194,4 +226,4 @@ See [`evidence/`](evidence/) for:
 16. `16-dast-scan-result.png`
 17. `17-final-passing-pipeline.png`
 
-Actual vulnerable-state run: [Actions run 50783087688](https://github.com/dkalkidan65-lab/secure-pipeline-assignment-TTBR-210-17/actions/runs/50783087688). It recorded failed Gitleaks, Semgrep, Trivy hard-gate, and Checkov jobs; the soft-gate job uploaded its report artifact. Final passing run details will be added after the remediated workflow completes.
+Actual vulnerable-state run: [Actions run 50783087688](https://github.com/dkalkidan65-lab/secure-pipeline-assignment-TTBR-210-17/actions/runs/50783087688). It recorded failed Gitleaks, Semgrep, Trivy hard-gate, and Checkov jobs; the soft-gate job uploaded its report artifact. The first remediated run [50786343751](https://github.com/dkalkidan65-lab/secure-pipeline-assignment-TTBR-210-17/actions/runs/50786343751) passed all five code/security jobs but failed DAST during the legacy artifact-upload operation; the scan itself completed with 0 FAIL and 10 WARN findings. A rerun after using the supported artifact uploader will be documented here.
