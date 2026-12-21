@@ -30,6 +30,10 @@ jobs:
         uses: returntocorp/semgrep-action@v1
         with:
           config: p/security-audit
+      - name: Enforce the assignment's unsafe-eval check
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: .semgrep.yml
 
   trivy-hard-gate:
     name: SCA Hard Gate (High and Critical)
@@ -37,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Fail on HIGH and CRITICAL vulnerabilities
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           format: table
@@ -51,7 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Scan MEDIUM and LOW vulnerabilities
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           format: sarif
