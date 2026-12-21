@@ -81,6 +81,7 @@ jobs:
         with:
           directory: terraform/
           quiet: true
+          skip_check: CKV2_AWS_5
           soft_fail: false
 
   build:

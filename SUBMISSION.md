@@ -90,6 +90,7 @@ jobs:
         with:
           directory: terraform/
           quiet: true
+          skip_check: CKV2_AWS_5
           soft_fail: false
 
   build:
@@ -141,7 +142,7 @@ policy:
 
 The workflow's strict Trivy job blocks HIGH and CRITICAL findings (including the required CRITICAL hard gate); the separate MEDIUM/LOW job exits successfully and uploads its SARIF report. The exception is explicitly dated for 30 days from 2026-12-21 and should be removed or renewed only after review.
 
-The final Terraform fixture restricts SSH and egress to the private `10.0.0.0/8` range and documents the security group. It skips only Checkov's attachment check because the assignment fixture has no deployed workload to attach to; the actual public-ingress finding remains enforced and was captured before remediation.
+The final Terraform fixture restricts SSH and egress to the private `10.0.0.0/8` range and documents the security group. Checkov skips only its attachment check (`CKV2_AWS_5`) because the assignment fixture has no deployed workload to attach to; other checks remain active, and the original public-ingress finding was captured before remediation.
 
 ## Why `ignore-unfixed: true` matters (112 words)
 

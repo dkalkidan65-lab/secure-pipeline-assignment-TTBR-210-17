@@ -1,4 +1,3 @@
-#checkov:skip=CKV2_AWS_5:This assignment fixture has no deployed workload to attach to the reusable security group.
 resource "aws_security_group" "assignment" {
   name        = "assignment-restricted-ssh"
   description = "Reusable SSH access restricted to the private network"
