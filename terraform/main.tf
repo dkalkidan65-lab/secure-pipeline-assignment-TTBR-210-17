@@ -4,17 +4,17 @@ resource "aws_s3_bucket" "assignment" {
 
 resource "aws_s3_bucket_acl" "assignment" {
   bucket = aws_s3_bucket.assignment.id
-  acl    = "private"
+  acl    = "public-read"
 }
 
 resource "aws_security_group" "assignment" {
-  name = "assignment-open-ssh"
+  name = "assignment-insecure-ssh"
 
   ingress {
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["10.0.0.0/8"]
+    cidr_blocks = ["0.0.0.0/0"]
   }
 
   egress {

@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: read
-  security-events: write
 
 jobs:
   gitleaks:
@@ -16,34 +15,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Run Gitleaks
+      - name: Scan the checked-out source tree
         run: |
-          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest \
-            git -r /repo --redact --exit-code 1 --no-banner
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.2 \
+            dir --redact --exit-code 1 --no-banner /repo
 
   semgrep:
     name: SAST (Semgrep)
     runs-on: ubuntu-latest
-    container:
-      image: semgrep/semgrep
     steps:
       - uses: actions/checkout@v4
-      - name: Run Semgrep
-        run: semgrep scan --config p/security-audit --error
+      - name: Scan with p/security-audit
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: p/security-audit
 
   trivy-hard-gate:
-    name: SCA Hard Gate (Critical)
+    name: SCA Hard Gate (High and Critical)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Scan CRITICAL vulnerabilities
-        uses: aquasecurity/trivy-action@master
+      - name: Fail on HIGH and CRITICAL vulnerabilities
+        uses: aquasecurity/trivy-action@0.36.0
         with:
           scan-type: fs
           format: table
-          severity: CRITICAL
+          severity: HIGH,CRITICAL
           exit-code: "1"
           ignore-unfixed: "false"
 
@@ -53,19 +50,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Scan MEDIUM and LOW vulnerabilities
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@0.36.0
         with:
           scan-type: fs
           format: sarif
-          output: trivy-results.sarif
+          output: trivy-soft-gate.sarif
           severity: MEDIUM,LOW
           exit-code: "0"
           ignore-unfixed: "true"
       - name: Upload soft-gate report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: trivy-soft-gate-report
-          path: trivy-results.sarif
+          path: trivy-soft-gate.sarif
+          if-no-files-found: error
 
   checkov:
     name: IaC Scan (Checkov)

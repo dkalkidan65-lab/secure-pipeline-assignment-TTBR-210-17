@@ -19,6 +19,6 @@
   },
   "homepage": "https://github.com/dkalkidan65-lab/secure-pipeline-assignment-TTBR-210-17#readme",
   "dependencies": {
-    "lodash": "4.18.1"
+    "lodash": "4.17.15"
   }
 }

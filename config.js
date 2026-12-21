@@ -1,4 +1,4 @@
-// Intentionally vulnerable example from the first PR; this is a fake key.
+// Intentionally insecure demonstration value. Remove it in the remediation commit.
 module.exports = {
-  awsKey: process.env.AWS_KEY
+  awsKey: "AKIAIOSFODNN7EXAMPLE"
 };
