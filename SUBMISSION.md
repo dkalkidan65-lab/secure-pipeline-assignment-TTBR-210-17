@@ -4,6 +4,8 @@
 **Pull request:** <https://github.com/dkalkidan65-lab/secure-pipeline-assignment-TTBR-210-17/pull/2>  
 **Workflow:** `Secure CI/CD Pipeline` (`.github/workflows/security.yml`)
 
+**PDF submission:** [`submission.pdf`](submission.pdf)
+
 ## Complete `security.yml`
 
 ```yaml
@@ -161,7 +163,7 @@ The workflow's strict Trivy job blocks HIGH and CRITICAL findings (including the
 
 The final Terraform fixture restricts SSH and egress to the private `10.0.0.0/8` range and documents the security group. Checkov skips only its attachment check (`CKV2_AWS_5`) because the assignment fixture has no deployed workload to attach to; other checks remain active, and the original public-ingress finding was captured before remediation.
 
-## Why `ignore-unfixed: true` matters (112 words)
+## Why `ignore-unfixed: true` matters (121 words)
 
 `ignore-unfixed: true` filters out vulnerability findings for which the scanner’s vulnerability database does not identify a vendor-provided fixed version. Those findings still matter: developers should document exposure, assess reachability, monitor upstream advisories, and consider compensating controls. However, failing every build for an issue with no available patch can create alert fatigue and encourage teams to bypass or ignore the pipeline. A soft reporting job can preserve visibility while allowing planned work to continue; the strict gate should still block actionable findings at the agreed severity threshold. Once a fix becomes available, the finding returns to the scan and can be prioritized for remediation. This setting therefore supports developer velocity without claiming that an unfixed vulnerability is safe or resolved.
 
@@ -226,4 +228,4 @@ See [`evidence/`](evidence/) for:
 16. `16-dast-scan-result.png`
 17. `17-final-passing-pipeline.png`
 
-Actual vulnerable-state run: [Actions run 50783087688](https://github.com/dkalkidan65-lab/secure-pipeline-assignment-TTBR-210-17/actions/runs/50783087688). It recorded failed Gitleaks, Semgrep, Trivy hard-gate, and Checkov jobs; the soft-gate job uploaded its report artifact. The first remediated run [50786343751](https://github.com/dkalkidan65-lab/secure-pipeline-assignment-TTBR-210-17/actions/runs/50786343751) passed all five code/security jobs but failed DAST during the legacy artifact-upload operation; the scan itself completed with 0 FAIL and 10 WARN findings. A rerun after using the supported artifact uploader will be documented here.
+Actual vulnerable-state run: [Actions run 50783087688](https://github.com/dkalkidan65-lab/secure-pipeline-assignment-TTBR-210-17/actions/runs/50783087688). It recorded failed Gitleaks, Semgrep, Trivy hard-gate, and Checkov jobs; the soft-gate job uploaded its report artifact. The final remediated run [50787399751](https://github.com/dkalkidan65-lab/secure-pipeline-assignment-TTBR-210-17/actions/runs/50787399751), on commit `95557e5`, completed successfully with all seven jobs green. ZAP reported 0 FAIL, 10 WARN, and 58 PASS findings against `https://example.com`. Its required v0.12.0 action still logs an HTTP 400 from its legacy artifact client; the workflow validates the generated report and uploads JSON, Markdown, and HTML reports using `actions/upload-artifact@v4`. Both reports (ZAP and Trivy soft gate) are available as run artifacts. Pull-request-triggered runs remain `action_required` because repository approval is required; the successful scan results are from genuine manual `workflow_dispatch` runs, not PR-event runs.
