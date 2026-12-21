@@ -44,10 +44,20 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
-          format: table
+          format: json
+          output: trivy-hard-gate.json
           severity: HIGH,CRITICAL
-          exit-code: "1"
+          exit-code: "0"
           ignore-unfixed: "false"
+      - name: Enforce hard gates and CVE exception expiry
+        run: ruby scripts/enforce_trivy_policy.rb security-policy.yaml trivy-hard-gate.json
+      - name: Upload hard-gate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-hard-gate-report
+          path: trivy-hard-gate.json
+          if-no-files-found: warn
 
   trivy-soft-gate:
     name: SCA Soft Gate (Medium/Low)
@@ -93,6 +103,7 @@ jobs:
         with:
           node-version: "20"
           cache: npm
+      - run: ruby test/security_policy_test.rb
       - run: npm ci
       - run: npm test --if-present
 
@@ -103,15 +114,20 @@ jobs:
     steps:
       - name: ZAP Baseline Scan
         uses: zaproxy/action-baseline@v0.12.0
+        id: zap-action
         continue-on-error: true
         with:
           target: "https://example.com"
           artifact_name: zap-scan
           allow_issue_writing: false
-      - name: Verify the ZAP scan report
-        if: always()
+      - name: Run strict ZAP baseline scan
         run: |
-          node -e 'const r = JSON.parse(require("fs").readFileSync("report_json.json", "utf8")); if (!Array.isArray(r.site) || r.site.length === 0) process.exit(1);'
+          docker run --rm --network=host -v "$PWD:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+            -t https://example.com -I \
+            -J zap-verified.json -w zap-verified.md -r zap-verified.html
+      - name: Validate ZAP results and enforce DAST threshold
+        run: ruby scripts/validate_zap_report.rb zap-verified.json example.com
       - name: Upload ZAP reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -121,4 +137,7 @@ jobs:
             report_json.json
             report_md.md
             report_html.html
+            zap-verified.json
+            zap-verified.md
+            zap-verified.html
           if-no-files-found: error

@@ -8,9 +8,11 @@ Public assignment repository for the Secure Software Development individual proj
 
 - Gitleaks source-tree scanning.
 - Semgrep `p/security-audit` plus a focused unsafe-eval regression rule.
-- Trivy hard and soft gates; the soft gate uploads SARIF.
+- Trivy hard and soft gates; HIGH/CRITICAL block except the exact, expiring lodash CVE exception, while MEDIUM/LOW findings are reported as non-blocking warnings in SARIF.
 - Checkov IaC scanning.
-- A Node.js build and a ZAP baseline scan gated by `needs: build`.
+- A Node.js build and a ZAP baseline scan gated by `needs: build`; a strict scan and report validator fail on scan errors, High/Critical alerts, or invalid reports.
+
+The hard-gate policy and exact exception expiry are enforced by `scripts/enforce_trivy_policy.rb`. Tests cover the exception match, package/CVE/severity scope, and automatic expiry rejection. ZAP informational/low/medium findings are warnings; High/Critical findings and scanner/report failures block the job. See [`SUBMISSION.md`](SUBMISSION.md) for the full gate distinction and ZAP artifact-uploader workaround.
 
 The Trivy action release is referenced as `aquasecurity/trivy-action@v0.36.0` because that is the published Git tag; the unprefixed `0.36.0` reference does not resolve.
 

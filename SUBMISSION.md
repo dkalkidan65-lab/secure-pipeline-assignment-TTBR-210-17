@@ -55,10 +55,20 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
-          format: table
+          format: json
+          output: trivy-hard-gate.json
           severity: HIGH,CRITICAL
-          exit-code: "1"
+          exit-code: "0"
           ignore-unfixed: "false"
+      - name: Enforce hard gates and CVE exception expiry
+        run: ruby scripts/enforce_trivy_policy.rb security-policy.yaml trivy-hard-gate.json
+      - name: Upload hard-gate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-hard-gate-report
+          path: trivy-hard-gate.json
+          if-no-files-found: warn
 
   trivy-soft-gate:
     name: SCA Soft Gate (Medium/Low)
@@ -104,6 +114,7 @@ jobs:
         with:
           node-version: "20"
           cache: npm
+      - run: ruby test/security_policy_test.rb
       - run: npm ci
       - run: npm test --if-present
 
@@ -114,15 +125,20 @@ jobs:
     steps:
       - name: ZAP Baseline Scan
         uses: zaproxy/action-baseline@v0.12.0
+        id: zap-action
         continue-on-error: true
         with:
           target: "https://example.com"
           artifact_name: zap-scan
           allow_issue_writing: false
-      - name: Verify the ZAP scan report
-        if: always()
+      - name: Run strict ZAP baseline scan
         run: |
-          node -e 'const r = JSON.parse(require("fs").readFileSync("report_json.json", "utf8")); if (!Array.isArray(r.site) || r.site.length === 0) process.exit(1);'
+          docker run --rm --network=host -v "$PWD:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+            -t https://example.com -I \
+            -J zap-verified.json -w zap-verified.md -r zap-verified.html
+      - name: Validate ZAP results and enforce DAST threshold
+        run: ruby scripts/validate_zap_report.rb zap-verified.json example.com
       - name: Upload ZAP reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -132,12 +148,15 @@ jobs:
             report_json.json
             report_md.md
             report_html.html
+            zap-verified.json
+            zap-verified.md
+            zap-verified.html
           if-no-files-found: error
 ```
 
 The published Trivy release tag is `v0.36.0` (including the leading `v`). A run using the literal unprefixed `0.36.0` failed during action resolution before Trivy could start; the workflow uses the resolvable tag above.
 
-The required ZAP `v0.12.0` action completed its scan against `https://example.com` (0 FAIL findings and 10 WARN findings), but its bundled legacy artifact client received HTTP 400 when creating an artifact. The DAST step is therefore allowed to continue only if the generated JSON report parses and contains a scanned site; that report and the Markdown/HTML reports are then uploaded with the supported `actions/upload-artifact@v4`. The original action failure remains visible in the job log rather than being represented as a clean ZAP action step.
+The required ZAP `v0.12.0` action has a legacy artifact uploader that gets HTTP 400 on this runner. `continue-on-error` is limited to that action step so the workflow can continue; it is not the DAST gate. An independent `zap-baseline.py` execution runs without error suppression, writes a fresh JSON/Markdown/HTML report, and therefore fails the job for scanner/runtime errors or ZAP fail-level alerts. `scripts/validate_zap_report.rb` then rejects a missing, malformed, wrong-target, or incomplete report, and fails on High/Critical risk codes. Informational, Low, and Medium alerts are reported as GitHub warning annotations and do not block; High/Critical findings fail the pipeline. Reports from both action invocations are retained as an artifact.
 
 ## Complete `security-policy.yaml`
 
@@ -147,6 +166,8 @@ policy:
   hard_gates:
     - severity: CRITICAL
       action: fail
+    - severity: HIGH
+      action: fail
   soft_gates:
     - severity: MEDIUM
       action: warn
@@ -154,12 +175,16 @@ policy:
       action: warn
   exceptions:
     - cve: CVE-2021-23337
+      package: lodash
+      severity: HIGH
       action: ignore
       expires_on: "2027-01-20"
-      reason: "Temporary, time-limited exception for a transitive dependency during the remediation window."
+      reason: "Temporary exception for lodash command injection in template compilation; remove or renew after review."
 ```
 
-The workflow's strict Trivy job blocks HIGH and CRITICAL findings (including the required CRITICAL hard gate); the separate MEDIUM/LOW job exits successfully and uploads its SARIF report. The exception is explicitly dated for 30 days from 2026-12-21 and should be removed or renewed only after review.
+`CVE-2021-23337` is the high-severity lodash command-injection vulnerability in template compilation (affected lodash versions include 4.17.15; the fixed release is 4.17.21). Only a `HIGH` finding with both this exact CVE ID and package name `lodash` is exempt. `scripts/enforce_trivy_policy.rb` loads this policy and Trivy JSON on every hard-gate run, validates the exception expiry before evaluating findings, and fails closed if the date has passed. The exception remains valid through 20 January 2027 UTC; on 21 January it makes the job fail even when the current scan no longer finds the CVE. A CVE with a different package, any other CVE in lodash, or this CVE at Critical severity still fails. Unit tests cover the allowed exact match, mismatches, severity, and expiry boundary.
+
+The hard gate blocks HIGH and CRITICAL findings (apart from the single active exception). The soft gate independently scans MEDIUM and LOW findings, exits successfully by design, and uploads SARIF so these warning-level issues remain visible without blocking delivery. It is not a substitute for the hard gate, and the exception does not apply to the soft-gate report.
 
 The final Terraform fixture restricts SSH and egress to the private `10.0.0.0/8` range and documents the security group. Checkov skips only its attachment check (`CKV2_AWS_5`) because the assignment fixture has no deployed workload to attach to; other checks remain active, and the original public-ingress finding was captured before remediation.
 
@@ -177,15 +202,20 @@ dast-scan:
   steps:
     - name: ZAP Baseline Scan
       uses: zaproxy/action-baseline@v0.12.0
+      id: zap-action
       continue-on-error: true
       with:
         target: "https://example.com"
         artifact_name: zap-scan
         allow_issue_writing: false
-    - name: Verify the ZAP scan report
-      if: always()
+    - name: Run strict ZAP baseline scan
       run: |
-        node -e 'const r = JSON.parse(require("fs").readFileSync("report_json.json", "utf8")); if (!Array.isArray(r.site) || r.site.length === 0) process.exit(1);'
+        docker run --rm --network=host -v "$PWD:/zap/wrk/:rw" \
+          ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
+          -t https://example.com -I \
+          -J zap-verified.json -w zap-verified.md -r zap-verified.html
+    - name: Validate ZAP results and enforce DAST threshold
+      run: ruby scripts/validate_zap_report.rb zap-verified.json example.com
     - name: Upload ZAP reports
       if: always()
       uses: actions/upload-artifact@v4
@@ -195,6 +225,9 @@ dast-scan:
           report_json.json
           report_md.md
           report_html.html
+          zap-verified.json
+          zap-verified.md
+          zap-verified.html
         if-no-files-found: error
 ```
 

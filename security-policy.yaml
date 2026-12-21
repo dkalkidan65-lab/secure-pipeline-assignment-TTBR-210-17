@@ -3,6 +3,8 @@ policy:
   hard_gates:
     - severity: CRITICAL
       action: fail
+    - severity: HIGH
+      action: fail
   soft_gates:
     - severity: MEDIUM
       action: warn
@@ -10,6 +12,8 @@ policy:
       action: warn
   exceptions:
     - cve: CVE-2021-23337
+      package: lodash
+      severity: HIGH
       action: ignore
       expires_on: "2027-01-20"
-      reason: "Temporary, time-limited exception for a transitive dependency during the remediation window."
+      reason: "Temporary exception for lodash command injection in template compilation; remove or renew after review."
