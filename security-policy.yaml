@@ -12,4 +12,4 @@ policy:
     - cve: CVE-2021-23337
       action: ignore
       expires_on: "2027-01-20"
-      reason: "Temporary allowance for a dependency scanner finding while migration work is completed."
+      reason: "Temporary, time-limited exception for a transitive dependency during the remediation window."

@@ -1,16 +1,9 @@
-resource "aws_s3_bucket" "assignment" {
-  bucket = "secure-pipeline-assignment-ttbr-210-17"
-}
-
-resource "aws_s3_bucket_acl" "assignment" {
-  bucket = aws_s3_bucket.assignment.id
-  acl    = "private"
-}
-
 resource "aws_security_group" "assignment" {
-  name = "assignment-open-ssh"
+  name        = "assignment-restricted-ssh"
+  description = "Reusable SSH access restricted to the private network"
 
   ingress {
+    description = "SSH only from the private network"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
@@ -18,9 +11,10 @@ resource "aws_security_group" "assignment" {
   }
 
   egress {
+    description = "Egress only to the private network"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = ["10.0.0.0/8"]
   }
 }

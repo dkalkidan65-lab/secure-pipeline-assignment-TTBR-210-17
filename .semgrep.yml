@@ -1,0 +1,7 @@
+rules:
+  - id: assignment.unsafe-eval
+    message: Avoid evaluating untrusted input with eval().
+    severity: ERROR
+    languages:
+      - javascript
+    pattern: eval(...)
