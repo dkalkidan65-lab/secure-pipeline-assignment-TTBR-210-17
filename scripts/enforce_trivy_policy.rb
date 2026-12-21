@@ -21,6 +21,7 @@ module TrivyPolicy
     results = report.fetch("Results")
     raise PolicyError, "Trivy report Results must be a non-empty array" unless results.is_a?(Array) && !results.empty?
 
+    applied_exceptions = []
     failures = results.flat_map do |result|
       vulnerabilities = result.fetch("Vulnerabilities", [])
       raise PolicyError, "Trivy report Vulnerabilities must be an array" unless vulnerabilities.is_a?(Array)
@@ -34,7 +35,10 @@ module TrivyPolicy
             candidate["package"] == finding["PkgName"] &&
             candidate["severity"] == finding["Severity"]
         end
-        next if exception
+        if exception
+          applied_exceptions << "#{exception["cve"]} (#{exception["package"]}, #{exception["severity"]})"
+          next
+        end
 
         "#{finding["Severity"]}: #{finding["VulnerabilityID"]} in #{finding["PkgName"]} #{finding["InstalledVersion"]}"
       end
@@ -42,6 +46,7 @@ module TrivyPolicy
 
     raise PolicyError, "Hard-gate vulnerabilities found:\n#{failures.join("\n")}" unless failures.empty?
 
+    applied_exceptions.uniq.each { |exception| puts "::warning::Approved exception applied: #{exception}" }
     puts "Trivy hard gate passed; active exception(s): #{exceptions.map { |exception| exception["cve"] }.join(", ")}"
   rescue KeyError => error
     raise PolicyError, "Invalid security policy or Trivy report: missing #{error.key.inspect}"

@@ -123,6 +123,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     steps:
+      - uses: actions/checkout@v4
       - name: ZAP Baseline Scan
         uses: zaproxy/action-baseline@v0.12.0
         id: zap-action
@@ -186,7 +187,7 @@ policy:
       reason: "Temporary exception for lodash command injection in template compilation; remove or renew after review."
 ```
 
-`CVE-2021-23337` is the high-severity lodash command-injection vulnerability in template compilation (affected lodash versions include 4.17.15; the fixed release is 4.17.21). Only a `HIGH` finding with both this exact CVE ID and package name `lodash` is exempt. `scripts/enforce_trivy_policy.rb` loads this policy and Trivy JSON on every hard-gate run, validates the exception expiry before evaluating findings, and fails closed if the date has passed. The exception remains valid through 20 January 2027 UTC; on 21 January it makes the job fail even when the current scan no longer finds the CVE. A CVE with a different package, any other CVE in lodash, or this CVE at Critical severity still fails. Unit tests cover the allowed exact match, mismatches, severity, and expiry boundary.
+`CVE-2021-23337` is the high-severity lodash command-injection vulnerability in template compilation (affected lodash versions include 4.17.15; the fixed release is 4.17.21). Only a `HIGH` finding with both this exact CVE ID and package name `lodash` is exempt. `scripts/enforce_trivy_policy.rb` loads this policy and Trivy JSON on every hard-gate run, validates the exception expiry before evaluating findings, and fails closed if the date has passed. When the exact exception is applied, the evaluator writes a GitHub warning identifying the CVE, package, and severity. The exception remains valid through 20 January 2027 UTC; on 21 January it makes the job fail even when the current scan no longer finds the CVE. A CVE with a different package, any other CVE in lodash, or this CVE at Critical severity still fails. Unit tests cover the allowed exact match, mismatches, severity, and expiry boundary.
 
 The hard gate blocks HIGH and CRITICAL findings (apart from the single active exception). The soft gate independently scans MEDIUM and LOW findings, exits successfully by design, and uploads SARIF so these warning-level issues remain visible without blocking delivery. It is not a substitute for the hard gate, and the exception does not apply to the soft-gate report.
 
@@ -204,6 +205,7 @@ dast-scan:
   runs-on: ubuntu-latest
   needs: build
   steps:
+    - uses: actions/checkout@v4
     - name: ZAP Baseline Scan
       uses: zaproxy/action-baseline@v0.12.0
       id: zap-action

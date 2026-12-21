@@ -18,7 +18,7 @@ class SecurityPolicyTest < Minitest::Test
   end
 
   def test_exact_unexpired_cve_package_and_severity_is_excepted
-    assert_output(/Trivy hard gate passed/) do
+    assert_output(/Approved exception applied: CVE-2021-23337 \(lodash, HIGH\)/) do
       TrivyPolicy.enforce(@policy, @report, today: Date.new(2027, 1, 20))
     end
   end
