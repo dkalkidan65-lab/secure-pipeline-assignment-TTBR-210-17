@@ -7,7 +7,6 @@ require_relative "../scripts/validate_zap_report"
 class SecurityPolicyTest < Minitest::Test
   def setup
     @policy = YAML.safe_load_file("security-policy.yaml", permitted_classes: [Date])
-    @exception = @policy.dig("policy", "exceptions", 0)
     @finding = {
       "VulnerabilityID" => "CVE-2021-23337",
       "PkgName" => "lodash",
