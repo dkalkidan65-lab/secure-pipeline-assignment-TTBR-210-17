@@ -133,12 +133,16 @@ jobs:
           allow_issue_writing: false
       - name: Run strict ZAP baseline scan
         run: |
-          docker run --rm --network=host -v "$PWD:/zap/wrk/:rw" \
+          mkdir -p zap-work
+          chmod a+w zap-work
+          touch zap-work/zap-verified.json zap-work/zap-verified.md zap-work/zap-verified.html
+          chmod a+w zap-work/zap-verified.json zap-work/zap-verified.md zap-work/zap-verified.html
+          docker run --rm --network=host -v "$PWD/zap-work:/zap/wrk/:rw" \
             ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
             -t https://example.com -I \
             -J zap-verified.json -w zap-verified.md -r zap-verified.html
       - name: Validate ZAP results and enforce DAST threshold
-        run: ruby scripts/validate_zap_report.rb zap-verified.json example.com
+        run: ruby scripts/validate_zap_report.rb zap-work/zap-verified.json example.com
       - name: Upload ZAP reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -148,9 +152,9 @@ jobs:
             report_json.json
             report_md.md
             report_html.html
-            zap-verified.json
-            zap-verified.md
-            zap-verified.html
+            zap-work/zap-verified.json
+            zap-work/zap-verified.md
+            zap-work/zap-verified.html
           if-no-files-found: error
 ```
 
@@ -210,12 +214,16 @@ dast-scan:
         allow_issue_writing: false
     - name: Run strict ZAP baseline scan
       run: |
-        docker run --rm --network=host -v "$PWD:/zap/wrk/:rw" \
+        mkdir -p zap-work
+        chmod a+w zap-work
+        touch zap-work/zap-verified.json zap-work/zap-verified.md zap-work/zap-verified.html
+        chmod a+w zap-work/zap-verified.json zap-work/zap-verified.md zap-work/zap-verified.html
+        docker run --rm --network=host -v "$PWD/zap-work:/zap/wrk/:rw" \
           ghcr.io/zaproxy/zaproxy:stable zap-baseline.py \
           -t https://example.com -I \
           -J zap-verified.json -w zap-verified.md -r zap-verified.html
     - name: Validate ZAP results and enforce DAST threshold
-      run: ruby scripts/validate_zap_report.rb zap-verified.json example.com
+      run: ruby scripts/validate_zap_report.rb zap-work/zap-verified.json example.com
     - name: Upload ZAP reports
       if: always()
       uses: actions/upload-artifact@v4
@@ -225,9 +233,9 @@ dast-scan:
           report_json.json
           report_md.md
           report_html.html
-          zap-verified.json
-          zap-verified.md
-          zap-verified.html
+          zap-work/zap-verified.json
+          zap-work/zap-verified.md
+          zap-work/zap-verified.html
         if-no-files-found: error
 ```
 
