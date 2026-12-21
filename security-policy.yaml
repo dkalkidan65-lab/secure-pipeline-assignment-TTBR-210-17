@@ -1,0 +1,15 @@
+policy:
+  name: secure-pipeline-risk-policy
+  hard_gates:
+    - severity: CRITICAL
+      action: fail
+  soft_gates:
+    - severity: MEDIUM
+      action: warn
+    - severity: LOW
+      action: warn
+  exceptions:
+    - cve: CVE-2021-23337
+      action: ignore
+      expires_on: "2027-01-20"
+      reason: "Temporary allowance for a dependency scanner finding while migration work is completed."
