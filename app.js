@@ -1,8 +1,5 @@
-const { exec } = require("child_process");
-
-function runUserInput(input) {
-  eval(input);
-  exec("echo " + input);
+function safeTransform(input) {
+  return String(input).trim();
 }
 
-module.exports = runUserInput;
+module.exports = safeTransform;
