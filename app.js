@@ -1,5 +1,5 @@
-function unsafeTransform(input) {
-  return eval(input);
+function safeTransform(input) {
+  return String(input).trim();
 }
 
-module.exports = unsafeTransform;
+module.exports = safeTransform;
