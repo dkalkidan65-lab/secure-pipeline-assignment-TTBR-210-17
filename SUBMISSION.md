@@ -141,6 +141,8 @@ policy:
 
 The workflow's strict Trivy job blocks HIGH and CRITICAL findings (including the required CRITICAL hard gate); the separate MEDIUM/LOW job exits successfully and uploads its SARIF report. The exception is explicitly dated for 30 days from 2026-12-21 and should be removed or renewed only after review.
 
+The final Terraform fixture restricts SSH and egress to the private `10.0.0.0/8` range and documents the security group. It skips only Checkov's attachment check because the assignment fixture has no deployed workload to attach to; the actual public-ingress finding remains enforced and was captured before remediation.
+
 ## Why `ignore-unfixed: true` matters (112 words)
 
 `ignore-unfixed: true` filters out vulnerability findings for which the scanner’s vulnerability database does not identify a vendor-provided fixed version. Those findings still matter: developers should document exposure, assess reachability, monitor upstream advisories, and consider compensating controls. However, failing every build for an issue with no available patch can create alert fatigue and encourage teams to bypass or ignore the pipeline. A soft reporting job can preserve visibility while allowing planned work to continue; the strict gate should still block actionable findings at the agreed severity threshold. Once a fix becomes available, the finding returns to the scan and can be prioritized for remediation. This setting therefore supports developer velocity without claiming that an unfixed vulnerability is safe or resolved.
